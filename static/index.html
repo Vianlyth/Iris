@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iris Predictor | Machine Learning</title>
+<style>
+:root{--deep:#563781;--purple:#8055c6;--mid:#a47bdf;--pale:#f5efff;--ink:#604783;--muted:#9182a8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",sans-serif}
+body{min-height:100vh;background:linear-gradient(135deg,#faf7ff,#eadfff,#d9c8f5);color:var(--ink);padding:28px 16px;overflow-x:hidden}
+.petals{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.petal{position:absolute;top:-30px;left:var(--x);width:var(--s);height:calc(var(--s)*1.5);border-radius:80% 10% 80% 10%;background:linear-gradient(135deg,#eedaff,#ad8bdf);opacity:.55;animation:fall var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes fall{to{transform:translate(35px,110vh) rotate(360deg)}}
+.app{position:relative;z-index:1;max-width:1050px;margin:auto}
+header{text-align:center;margin:10px 0 28px}
+.logo{font-size:44px;animation:float 3s ease-in-out infinite;color:#966bd0}
+@keyframes float{50%{transform:translateY(-7px) rotate(7deg)}}
+h1{font-size:clamp(28px,5vw,38px);color:var(--deep);margin:4px 0 8px}
+header p{color:var(--muted)}
+.tag{display:inline-block;margin-top:13px;padding:7px 13px;border-radius:30px;background:#eee5ff;color:#7952b5;font-size:12px;font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:20px;align-items:start}
+.panel{background:#ffffffdf;backdrop-filter:blur(12px);border:1px solid #ffffff;border-radius:22px;padding:25px;box-shadow:0 16px 45px #68499a18}
+h2{font-size:19px;color:#62448e;margin-bottom:7px}
+.sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:20px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.preset{border:1px solid #dfd2f1;background:#faf7ff;color:#7654a2;border-radius:11px;padding:9px 12px;font-weight:650;cursor:pointer;transition:.2s}
+.preset:hover,.preset.active{background:#8055c6;color:white;border-color:#8055c6;transform:translateY(-2px)}
+.measure{padding:13px 0;border-bottom:1px solid #f0eafa}
+.measure:last-of-type{border:0}
+.measure-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:9px;font-size:13px;font-weight:650}
+.value{background:#f0e8ff;color:#69469a;padding:5px 9px;border-radius:8px;min-width:55px;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#875bc5;cursor:pointer}
+.limits{display:flex;justify-content:space-between;color:#aa9bbd;font-size:10px;margin-top:3px}
+.actions{display:flex;gap:10px;margin-top:22px}
+button{font-size:14px}
+.primary{flex:1;border:0;border-radius:12px;padding:14px;background:linear-gradient(90deg,#8055c6,#a47bdf);color:white;font-weight:750;cursor:pointer;box-shadow:0 8px 18px #8055c633;transition:.2s}
+.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 11px 22px #8055c644}
+.primary:disabled{opacity:.65;cursor:wait}
+.secondary{border:1px solid #dfd2f1;background:white;color:#7654a2;border-radius:12px;padding:14px 16px;cursor:pointer}
+.card-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.status{font-size:11px;padding:6px 9px;border-radius:20px;background:#f0eafa;color:#8868b2}
+.visual{margin-top:18px;padding:17px;background:#faf7ff;border:1px solid #eee5f8;border-radius:16px}
+.bar-row{display:grid;grid-template-columns:105px 1fr 36px;gap:9px;align-items:center;margin:13px 0;font-size:11px;color:#806b9c}
+.track{height:9px;background:#ece4f6;border-radius:20px;overflow:hidden}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#9c77d5,#c5a7ed);border-radius:20px;transition:width .35s}
+.result{display:none;margin-top:18px;padding:20px;border-radius:16px;background:linear-gradient(135deg,#f4edff,#e9ddff);text-align:center;animation:appear .4s ease}
+.result.show{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.flower{font-size:35px;margin-bottom:6px}
+.result small{color:#8b75a8}
+.result-name{font-size:23px;font-weight:800;color:#573781;margin:7px 0;overflow-wrap:anywhere}
+#error{color:#b64065;font-size:13px;margin-top:13px;overflow-wrap:anywhere}
+.loader{display:inline-block;width:14px;height:14px;border:2px solid #ffffff70;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.history{margin-top:20px}
+.history-list{list-style:none;margin-top:12px;display:grid;gap:8px}
+.history-list li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:#faf7ff;border-radius:10px;font-size:12px}
+.history-list strong{color:#684591}
+.empty{font-size:12px;color:#a394b6;padding:10px 0}
+footer{text-align:center;color:#a293b6;font-size:12px;line-height:1.8;margin:25px 0 5px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.panel{padding:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="petals" aria-hidden="true">
+<span class="petal" style="--x:5%;--s:15px;--t:13s;--d:-2s"></span><span class="petal" style="--x:17%;--s:20px;--t:16s;--d:-8s"></span><span class="petal" style="--x:29%;--s:13px;--t:14s;--d:-5s"></span><span class="petal" style="--x:43%;--s:18px;--t:18s;--d:-12s"></span><span class="petal" style="--x:57%;--s:14px;--t:14s;--d:-4s"></span><span class="petal" style="--x:69%;--s:22px;--t:17s;--d:-10s"></span><span class="petal" style="--x:82%;--s:16px;--t:13s;--d:-6s"></span><span class="petal" style="--x:94%;--s:19px;--t:16s;--d:-3s"></span>
+</div>
+<main class="app">
+<header><div class="logo">✿</div><h1>Iris Predictor</h1><p>Explora las características de una flor y descubre su especie.</p><span class="tag">✧ MACHINE LEARNING · FASTAPI</span></header>
+<div class="layout">
+<section class="panel">
+<h2>Personaliza tu flor</h2>
+<p class="sub">Mueve los controles para ajustar las medidas en centímetros o selecciona un ejemplo.</p>
+<div class="presets">
+<button class="preset" type="button" data-preset="setosa">🌸 Setosa</button>
+<button class="preset" type="button" data-preset="versicolor">🌷 Versicolor</button>
+<button class="preset" type="button" data-preset="virginica">🌺 Virginica</button>
+</div>
+<form id="irisForm">
+<div class="measure"><div class="measure-head"><label for="sepal_length">Longitud del sépalo</label><output class="value" id="sepal_length_value">5.1 cm</output></div><input id="sepal_length" type="range" min="4" max="8" step=".1" value="5.1"><div class="limits"><span>4.0 cm</span><span>8.0 cm</span></div></div>
+<div class="measure"><div class="measure-head"><label for="sepal_width">Ancho del sépalo</label><output class="value" id="sepal_width_value">3.5 cm</output></div><input id="sepal_width" type="range" min="2" max="4.5" step=".1" value="3.5"><div class="limits"><span>2.0 cm</span><span>4.5 cm</span></div></div>
+<div class="measure"><div class="measure-head"><label for="petal_length">Longitud del pétalo</label><output class="value" id="petal_length_value">1.4 cm</output></div><input id="petal_length" type="range" min="1" max="7" step=".1" value="1.4"><div class="limits"><span>1.0 cm</span><span>7.0 cm</span></div></div>
+<div class="measure"><div class="measure-head"><label for="petal_width">Ancho del pétalo</label><output class="value" id="petal_width_value">0.2 cm</output></div><input id="petal_width" type="range" min=".1" max="2.5" step=".1" value=".2"><div class="limits"><span>0.1 cm</span><span>2.5 cm</span></div></div>
+<div class="actions"><button class="primary" id="predictButton" type="submit">✧ Analizar flor</button><button class="secondary" id="resetButton" type="button" title="Restablecer valores">↺</button></div>
+</form>
+<p id="error" role="alert"></p>
+<div class="result" id="result" aria-live="polite"><div class="flower">🌼</div><small>RESULTADO DEL MODELO</small><div class="result-name" id="prediction"></div><p id="resultDetail" style="font-size:12px;color:#8b75a8"></p></div>
+</section>
+<aside>
+<section class="panel">
+<div class="card-title"><h2>Vista de medidas</h2><span class="status">En tiempo real</span></div>
+<p class="sub">Comparación visual de los valores que estás ingresando.</p>
+<div class="visual" id="visual">
+<div class="bar-row"><span>Sépalo · largo</span><div class="track"><div class="bar" id="bar_sepal_length"></div></div><b id="chart_sepal_length">5.1</b></div>
+<div class="bar-row"><span>Sépalo · ancho</span><div class="track"><div class="bar" id="bar_sepal_width"></div></div><b id="chart_sepal_width">3.5</b></div>
+<div class="bar-row"><span>Pétalo · largo</span><div class="track"><div class="bar" id="bar_petal_length"></div></div><b id="chart_petal_length">1.4</b></div>
+<div class="bar-row"><span>Pétalo · ancho</span><div class="track"><div class="bar" id="bar_petal_width"></div></div><b id="chart_petal_width">0.2</b></div>
+</div>
+<div class="history"><div class="card-title"><h2>Últimas predicciones</h2><span class="status" id="historyCount">0 registros</span></div><ul class="history-list" id="historyList"><li class="empty">Tus resultados aparecerán aquí.</li></ul></div>
+</section>
+</aside>
+</div>
+<footer>✿ Iris Predictor ✿<br>API REST desarrollada con FastAPI · Docker · Machine Learning</footer>
+</main>
+<script>
+const ids=["sepal_length","sepal_width","petal_length","petal_width"];
+const limits={sepal_length:8,sepal_width:4.5,petal_length:7,petal_width:2.5};
+const presets={
+ setosa:{sepal_length:5.1,sepal_width:3.5,petal_length:1.4,petal_width:.2},
+ versicolor:{sepal_length:6,sepal_width:2.7,petal_length:4.5,petal_width:1.5},
+ virginica:{sepal_length:6.3,sepal_width:3.3,petal_length:6,petal_width:2.5}
+};
+const form=document.getElementById("irisForm"),button=document.getElementById("predictButton");
+const result=document.getElementById("result"),error=document.getElementById("error");
+const history=[];
+function values(){return Object.fromEntries(ids.map(id=>[id,Number(document.getElementById(id).value)]))}
+function updateView(){
+ const v=values();
+ ids.forEach(id=>{
+  const n=v[id].toFixed(1);
+  document.getElementById(id+"_value").textContent=n+" cm";
+  document.getElementById("chart_"+id).textContent=n;
+  document.getElementById("bar_"+id).style.width=(v[id]/limits[id]*100)+"%";
+ });
+}
+ids.forEach(id=>document.getElementById(id).addEventListener("input",updateView));
+document.querySelectorAll("[data-preset]").forEach(btn=>btn.addEventListener("click",()=>{
+ const preset=presets[btn.dataset.preset];
+ ids.forEach(id=>document.getElementById(id).value=preset[id]);
+ document.querySelectorAll(".preset").forEach(b=>b.classList.toggle("active",b===btn));
+ updateView();result.classList.remove("show");error.textContent="";
+}));
+document.getElementById("resetButton").addEventListener("click",()=>{
+ ids.forEach(id=>document.getElementById(id).value=presets.setosa[id]);
+ document.querySelectorAll(".preset").forEach(b=>b.classList.remove("active"));
+ updateView();result.classList.remove("show");error.textContent="";
+});
+function getSpecies(data){
+ return data.prediction??data.species??data.predicted_class??data.class??data.prediction_label??data.predicted_species??data.clase??data.especie??data.prediccion??null;
+}
+function renderHistory(item){
+ history.unshift(item);if(history.length>5)history.pop();
+ const list=document.getElementById("historyList");list.innerHTML="";
+ history.forEach(entry=>{
+  const li=document.createElement("li"),strong=document.createElement("strong"),span=document.createElement("span");
+  strong.textContent=entry.name;span.textContent=entry.time;
+  li.append(strong,span);list.appendChild(li);
+ });
+ document.getElementById("historyCount").textContent=history.length+" registro"+(history.length===1?"":"s");
+}
+form.addEventListener("submit",async event=>{
+ event.preventDefault();error.textContent="";result.classList.remove("show");
+ button.disabled=true;button.innerHTML='<span class="loader"></span>Analizando...';
+ try{
+  const response=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values())});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.detail?JSON.stringify(data.detail):"Error HTTP "+response.status);
+  const species=getSpecies(data);
+  const name=species!==null?String(species):JSON.stringify(data);
+  document.getElementById("prediction").textContent=name;
+  document.getElementById("resultDetail").textContent="Predicción generada por el modelo de clasificación.";
+  result.classList.add("show");
+  renderHistory({name,time:new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})});
+ }catch(err){error.textContent="No se pudo realizar la predicción: "+err.message}
+ finally{button.disabled=false;button.textContent="✧ Analizar flor"}
+});
+updateView();
+</script>
+</body>
+</html>
